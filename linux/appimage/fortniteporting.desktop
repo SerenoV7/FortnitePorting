@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Fortnite Porting
+Comment=Export Fortnite assets to Blender and Unreal Engine
+Exec=FortnitePorting %u
+Icon=fortniteporting
+Categories=Graphics;3DGraphics;
+MimeType=x-scheme-handler/fortniteporting;
+Terminal=false

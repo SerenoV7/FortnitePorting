@@ -1,0 +1,45 @@
+diff --git a/src/FortnitePorting.Shared/Extensions/ProcessExtensions.cs b/src/FortnitePorting.Shared/Extensions/ProcessExtensions.cs
+index 29e62e3..472236f 100644
+--- a/src/FortnitePorting.Shared/Extensions/ProcessExtensions.cs
++++ b/src/FortnitePorting.Shared/Extensions/ProcessExtensions.cs
+@@ -6,17 +6,34 @@ public static class ProcessExtensions
+ {
+     public static bool IsProcessRunning(string processPath)
+     {
+-        var processName = Path.GetFileNameWithoutExtension(processPath);
+-        var processes = Process.GetProcessesByName(processName);
+-        return processes.Any(process =>
+-            process.MainModule?.FileName.StartsWith(processPath, StringComparison.OrdinalIgnoreCase) ?? false);
++        return GetRunningProcess(processPath) is not null;
+     }
+ 
+     public static Process? GetRunningProcess(string processPath)
+     {
+         var processName = Path.GetFileNameWithoutExtension(processPath);
+         var processes = Process.GetProcessesByName(processName);
+-        return processes.FirstOrDefault(process =>
+-            process.MainModule?.FileName.StartsWith(processPath, StringComparison.OrdinalIgnoreCase) ?? false);
++        return processes.FirstOrDefault(process => IsSamePath(process, processPath));
++    }
++
++    private static bool IsSamePath(Process process, string processPath)
++    {
++        try
++        {
++            var processFile = process.MainModule?.FileName;
++            if (processFile is null) return false;
++
++            if (processFile.StartsWith(processPath, StringComparison.OrdinalIgnoreCase)) return true;
++            if (OperatingSystem.IsWindows()) return false;
++
++            // Linux reports the real binary, but the user may have picked a symlink such as /usr/bin/blender
++            var resolved = new FileInfo(processPath).ResolveLinkTarget(true)?.FullName ?? processPath;
++            return string.Equals(processFile, resolved, StringComparison.Ordinal);
++        }
++        catch
++        {
++            // MainModule throws for processes owned by other users
++            return false;
++        }
+     }
+ }

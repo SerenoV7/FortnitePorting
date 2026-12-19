@@ -1,0 +1,46 @@
+diff --git a/src/FortnitePorting/Globals.cs b/src/FortnitePorting/Globals.cs
+index d8d7179..be045d7 100644
+--- a/src/FortnitePorting/Globals.cs
++++ b/src/FortnitePorting/Globals.cs
+@@ -42,7 +42,7 @@ public static class Globals
+     
+     public static readonly FilePickerFileType PlaylistFileType = new("Fortnite Porting Playlist") { Patterns = [ "*.fp.playlist" ] };
+     public static readonly FilePickerFileType ChatAttachmentFileType = new("Image") { Patterns = [ "*.png", "*.jpg", "*.jpeg" ] };
+-    public static readonly FilePickerFileType BlenderFileType = new("Blender") { Patterns = ["blender.exe"] };
++    public static readonly FilePickerFileType BlenderFileType = new("Blender") { Patterns = [OperatingSystem.IsWindows() ? "blender.exe" : "blender"] };
+     public static readonly FilePickerFileType UnrealProjectFileType = new("Unreal Project") { Patterns = ["*.uproject"] };
+     
+     public static readonly FGuid ZERO_GUID = new();
+diff --git a/src/FortnitePorting/Models/Plugin/BlenderInstallation.cs b/src/FortnitePorting/Models/Plugin/BlenderInstallation.cs
+index 2b527c5..051a24c 100644
+--- a/src/FortnitePorting/Models/Plugin/BlenderInstallation.cs
++++ b/src/FortnitePorting/Models/Plugin/BlenderInstallation.cs
+@@ -35,7 +35,7 @@ public partial class BlenderInstallation(string blenderExecutablePath) : Observa
+     [JsonIgnore]
+     public Version? BlenderVersion => TryGetVersion(BlenderPath);
+ 
+-    private string? StartupPath => BlenderVersion is null ? null : Path.Combine(
++    private string? StartupPath => BlenderVersion is null ? null : !OperatingSystem.IsWindows() ? PlatformCompat.BlenderStartupPath(BlenderPath, BlenderVersion) : Path.Combine(
+         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+         "Blender Foundation",
+         "Blender",
+@@ -53,6 +53,9 @@ public partial class BlenderInstallation(string blenderExecutablePath) : Observa
+ 
+     public static Version GetVersion(string blenderPath)
+     {
++        if (!OperatingSystem.IsWindows())
++            return PlatformCompat.GetBlenderVersion(blenderPath) ?? throw new InvalidOperationException($"Could not determine Blender version of {blenderPath}");
++
+         return new Version(FileVersionInfo.GetVersionInfo(blenderPath).ProductVersion!);
+     }
+ 
+@@ -61,6 +64,9 @@ public partial class BlenderInstallation(string blenderExecutablePath) : Observa
+         if (string.IsNullOrWhiteSpace(blenderPath) || !File.Exists(blenderPath))
+             return null;
+ 
++        if (!OperatingSystem.IsWindows())
++            return PlatformCompat.GetBlenderVersion(blenderPath);
++
+         try
+         {
+             var productVersion = FileVersionInfo.GetVersionInfo(blenderPath).ProductVersion;

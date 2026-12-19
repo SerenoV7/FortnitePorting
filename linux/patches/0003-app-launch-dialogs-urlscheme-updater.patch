@@ -1,0 +1,73 @@
+diff --git a/src/FortnitePorting/Services/AppService.cs b/src/FortnitePorting/Services/AppService.cs
+index 5d9329c..32598f0 100644
+--- a/src/FortnitePorting/Services/AppService.cs
++++ b/src/FortnitePorting/Services/AppService.cs
+@@ -67,7 +67,7 @@ public class AppService(UpdateService updates) : IService
+ 
+     private async Task StartAsync()
+     {
+-        var hasUpdate = !Globals.IsDevBuild && await TryCheckForUpdateAsync();
++        var hasUpdate = !Globals.IsDevBuild && OperatingSystem.IsWindows() && await TryCheckForUpdateAsync();
+         await TaskService.RunDispatcherAsync(() =>
+         {
+             if (hasUpdate)
+@@ -286,6 +286,12 @@ public class AppService(UpdateService updates) : IService
+ 
+     private void RegisterUrlScheme()
+     {
++        if (!OperatingSystem.IsWindows())
++        {
++            PlatformCompat.RegisterUrlScheme(SCHEME_NAME, Environment.ProcessPath);
++            return;
++        }
++
+         try
+         {
+             var applicationPath = Environment.ProcessPath;
+@@ -305,6 +311,8 @@ public class AppService(UpdateService updates) : IService
+     
+     public void Launch(string location, bool shellExecute = true)
+     {
++        if (PlatformCompat.TryLaunchNative(location)) return;
++
+         Process.Start(new ProcessStartInfo { FileName = location, UseShellExecute = shellExecute });
+     }
+ 
+@@ -342,6 +350,12 @@ public class AppService(UpdateService updates) : IService
+     
+     public void LaunchSelected(string location)
+     {
++        if (!OperatingSystem.IsWindows())
++        {
++            PlatformCompat.RevealInFileManager(location);
++            return;
++        }
++
+         var argument = "/select, \"" + location +"\"";
+         Process.Start("explorer", argument);
+     }
+@@ -351,7 +365,7 @@ public class AppService(UpdateService updates) : IService
+         var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { AllowMultiple = false, SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(startLocation)});
+         var folder = folders.ToArray().FirstOrDefault();
+ 
+-        return folder?.Path.AbsolutePath.Replace("%20", " ");
++        return PlatformCompat.LocalPath(folder);
+     }
+ 
+     public async Task<string?> BrowseFileDialog(string suggestedFileName = "", params FilePickerFileType[] fileTypes)
+@@ -359,13 +373,13 @@ public class AppService(UpdateService updates) : IService
+         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { AllowMultiple = false, FileTypeFilter = fileTypes, SuggestedFileName = suggestedFileName});
+         var file = files.ToArray().FirstOrDefault();
+ 
+-        return file?.Path.AbsolutePath.Replace("%20", " ");
++        return PlatformCompat.LocalPath(file);
+     }
+ 
+     public async Task<string?> SaveFileDialog(string suggestedFileName = "", params FilePickerFileType[] fileTypes)
+     {
+         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions {FileTypeChoices = fileTypes, SuggestedFileName = suggestedFileName});
+-        return file?.Path.AbsolutePath.Replace("%20", " ");
++        return PlatformCompat.LocalPath(file);
+     }
+ 
+     public void RestartWithMessage(string title, string content, Action? onRestart = null, bool mandatory = false)

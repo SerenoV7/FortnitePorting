@@ -1,0 +1,65 @@
+name: Build Linux
+
+# Lives on the `linux` branch only. Do not add it to the branch that mirrors upstream.
+
+on:
+  push:
+    branches:
+      - '**'
+  workflow_dispatch:
+
+concurrency:
+  group: linux-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: GIT Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: 'recursive'
+
+      - name: .NET 10 Setup
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Get Version
+        run: |
+          echo "SHORT_SHA=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          echo "FP_VERSION=4.0.0-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      # applies linux/patches, then dotnet publish -r linux-x64
+      - name: Publish
+        env:
+          OUT: ${{ github.workspace }}/dist/FortnitePorting
+        run: |
+          linux/build.sh \
+            -p:DebugType=None \
+            -p:DebugSymbols=false \
+            -p:Version=${FP_VERSION}
+          test -x dist/FortnitePorting/FortnitePorting
+
+      # tar keeps the executable bit, which upload-artifact's zip would drop
+      - name: Package loose executable
+        run: tar -czf "dist/FortnitePorting-linux-x64-${SHORT_SHA}.tar.gz" -C dist FortnitePorting
+
+      - name: Package AppImage
+        run: linux/appimage/build-appimage.sh dist/FortnitePorting "dist/FortnitePorting-linux-x86_64-${SHORT_SHA}.AppImage"
+
+      - name: Upload loose executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: FortnitePorting-linux-x64-${{ github.sha }}
+          path: dist/FortnitePorting-linux-x64-*.tar.gz
+          retention-days: 30
+
+      - name: Upload AppImage
+        uses: actions/upload-artifact@v4
+        with:
+          name: FortnitePorting-AppImage-${{ github.sha }}
+          path: dist/FortnitePorting-linux-x86_64-*.AppImage
+          retention-days: 30

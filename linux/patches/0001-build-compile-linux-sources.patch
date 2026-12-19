@@ -1,0 +1,15 @@
+diff --git a/src/FortnitePorting/FortnitePorting.csproj b/src/FortnitePorting/FortnitePorting.csproj
+index d95503d..42a340e 100644
+--- a/src/FortnitePorting/FortnitePorting.csproj
++++ b/src/FortnitePorting/FortnitePorting.csproj
+@@ -67,6 +67,10 @@
+         <AvaloniaResource Include="Assets\**" />
+     </ItemGroup>
+ 
++    <ItemGroup>
++        <Compile Include="..\..\linux\src\**\*.cs" LinkBase="Linux" />
++    </ItemGroup>
++
+     <PropertyGroup>
+         <EmbedUpdater Condition="'$(EmbedUpdater)' == '' and '$(Configuration)' == 'Release'">true</EmbedUpdater>
+         <UpdaterProject>$(MSBuildProjectDirectory)\..\FortnitePorting.Updater\FortnitePorting.Updater.csproj</UpdaterProject>
