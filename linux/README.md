@@ -9,6 +9,7 @@ linux/
   patches/   small edits to existing upstream files, one patch per topic
   apply.sh   applies the patches (idempotent); `apply.sh --revert` removes them
   build.sh   apply.sh + submodules + `dotnet publish -r linux-x64` into linux/out
+  doctor.sh  step-by-step check of the Blender add-on (extracted? installed? does it load?)
   appimage/  AppRun, .desktop file and build-appimage.sh (publish folder -> .AppImage)
 ```
 
@@ -42,6 +43,7 @@ Both builds expect a system libvlc and ICU on the host. The AppImage does not bu
 | 0001 | Compiles `linux/src/**` into the FortnitePorting project |
 | 0002 | Blender file picker looks for `blender` instead of `blender.exe`; Blender version is read with `blender --version` (FileVersionInfo returns nothing for ELF files); add-on is installed into `~/.config/blender/<ver>/scripts/startup` instead of the Windows layout |
 | 0003 | Native programs are launched directly; "show in folder" uses `xdg-open`; URL scheme registered through a `.desktop` file instead of the Windows registry; file dialogs return real local paths; no Windows self-updater check |
+| 0005 | Plugin files are extracted even if a Windows-only dependency step fails (the decoders and vgmstream are skipped on Linux), failures are logged, and Windows backslashes in resource names can't end up in file names |
 | 0004 | "Is Blender already running" check no longer throws for other users' processes and follows symlinks such as `/usr/bin/blender` |
 
 Every change in an upstream file is guarded by `OperatingSystem.IsWindows()`, so Windows behaviour is unchanged.
@@ -68,6 +70,14 @@ change by hand, then regenerate that patch:
 git diff -- <files of that patch> > linux/patches/<name>.patch
 git checkout -- <those files>
 ```
+
+## Add-on not working?
+
+```bash
+linux/doctor.sh /path/to/blender
+```
+
+It checks whether FortnitePorting extracted the add-on, whether the copy into `~/.config/blender/<ver>/scripts/startup` happened, whether Blender's Python has `zstandard` (distro builds of Blender sometimes don't), and whether Blender opens port 40000 with the add-on loaded. FortnitePorting's own log (Info > Open Log) shows `Failed to prepare ...` lines if a setup step threw.
 
 ## Not covered yet
 

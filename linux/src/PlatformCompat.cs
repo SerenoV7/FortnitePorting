@@ -33,6 +33,31 @@ public static class PlatformCompat
             : item.TryGetLocalPath();
     }
 
+    // ---------------------------------------------------------------- bundled plugin files
+
+    /// <summary>
+    /// Relative path of an embedded asset (without the leading slash). Resource names can carry the
+    /// Windows backslashes written in plugins/Resources.props, which would become part of a file name on Linux.
+    /// </summary>
+    public static string AssetRelativePath(Uri asset)
+    {
+        var path = asset.AbsolutePath[1..];
+        return OperatingSystem.IsWindows() ? path : path.Replace('\\', '/');
+    }
+
+    /// <summary>Runs a setup step and logs instead of throwing, so one failing step can't skip the ones after it.</summary>
+    public static void Guard(string what, Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception exception)
+        {
+            Serilog.Log.Error(exception, "Failed to prepare {What}", what);
+        }
+    }
+
     // ---------------------------------------------------------------- Blender
 
     /// <summary>

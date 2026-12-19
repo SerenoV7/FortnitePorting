@@ -1,0 +1,39 @@
+diff --git a/src/FortnitePorting/Services/DependencyService.cs b/src/FortnitePorting/Services/DependencyService.cs
+index 8db1309..c2bcc21 100644
+--- a/src/FortnitePorting/Services/DependencyService.cs
++++ b/src/FortnitePorting/Services/DependencyService.cs
+@@ -20,6 +20,16 @@ public class DependencyService : IService
+     {
+         TaskService.Run(() =>
+         {
++            if (!OperatingSystem.IsWindows())
++            {
++                // The decoders and vgmstream are Windows binaries. Don't let them (or a failure in one
++                // plugin) stop the Blender/Unreal plugin files from being extracted.
++                PlatformCompat.Guard("Blender extension files", EnsureBlenderExtensions);
++                PlatformCompat.Guard("Unreal plugin files", EnsureUnrealPlugins);
++                FinishedEnsuring = true;
++                return;
++            }
++
+             EnsureResource("Assets/Dependencies/binkadec.exe", BinkaDecoderFile);
+             EnsureResource("Assets/Dependencies/radadec.exe", RadaDecoderFile);
+             EnsureVgmStream();
+@@ -66,7 +76,7 @@ public class DependencyService : IService
+         foreach (var asset in assets)
+         {
+             var assetStream = AssetLoader.Open(asset);
+-            var targetFile = new FileInfo(Path.Combine(App.PluginsFolder.FullName, asset.AbsolutePath[1..]));
++            var targetFile = new FileInfo(Path.Combine(App.PluginsFolder.FullName, PlatformCompat.AssetRelativePath(asset)));
+             targetFile.Directory?.Create();
+             
+             File.WriteAllBytes(targetFile.FullName, assetStream.ReadToEnd());
+@@ -83,7 +93,7 @@ public class DependencyService : IService
+         foreach (var asset in assets)
+         {
+             var assetStream = AssetLoader.Open(asset);
+-            var targetFile = new FileInfo(Path.Combine(App.PluginsFolder.FullName, asset.AbsolutePath[1..]));
++            var targetFile = new FileInfo(Path.Combine(App.PluginsFolder.FullName, PlatformCompat.AssetRelativePath(asset)));
+             targetFile.Directory?.Create();
+             
+             File.WriteAllBytes(targetFile.FullName, assetStream.ReadToEnd());
