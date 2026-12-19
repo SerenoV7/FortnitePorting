@@ -1,5 +1,9 @@
 <div align="center">
 
+# Important note
+
+This is a **FORK** of the upstream project made with patches to make the program work in Linux, find out more about it [here](./linux/README.md)
+
 # Fortnite Porting
 
 

@@ -20,7 +20,7 @@ The CI workflow has to live in `.github/workflows/linux-build.yml` because GitHu
 Needs the .NET 10 SDK and a system libvlc (`vlc` / `libvlc-dev`, used by video previews).
 
 ```bash
-git clone --recursive <your fork>
+git clone --recursive https://github.com/serenov7/FortnitePorting/
 linux/build.sh
 linux/out/FortnitePorting
 ```
